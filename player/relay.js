@@ -3,6 +3,7 @@
 // and the header/body rewrites Roblox needs to accept the web client.
 import epoxyInit, { EpoxyClient, EpoxyClientOptions } from "/player/lib/epoxy-bundled.js";
 import { installProxyShims } from "/player/shims.js";
+import { modRequest, modResponse } from "/player/mods.js";
 
 const JAR_KEY = "webblox.cookies";
 const PINNED_FLAGS = "/v2/settings/application/WebClientApp";
@@ -150,8 +151,12 @@ async function relay(msg) {
     return { status: 200, statusText: "OK", headers: [["content-type", "application/json"]], body: await r.arrayBuffer() };
   }
 
+  const modded = await modRequest(url);
+  if (modded) return modded;
+
   let body = msg.body;
   ({ url, body } = rewriteJoinRequest(url, body));
+  const batchBody = body && /\/assets\/batch/i.test(url.pathname) ? body.slice(0) : null;
 
   const headers = {};
   for (const [k, v] of msg.headers) {
@@ -178,6 +183,7 @@ async function relay(msg) {
   res.headers.forEach((v, k) => { if (!DROP_RES.has(k.toLowerCase())) outHeaders.push([k, v]); });
   let buf = await res.arrayBuffer();
   buf = patchJoinResponse(url, buf);
+  if (batchBody) buf = modResponse(url, batchBody, buf);
   return { status: res.status, statusText: res.statusText, headers: outHeaders, body: buf };
 }
 

@@ -1,5 +1,6 @@
 import { startRelay, robloxFetch, importScramjetSession } from "/player/relay.js";
 import { showLauncher } from "/player/launcher.js?v=5";
+import { initMods, patchCanvas, openMods } from "/player/mods.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -19,6 +20,7 @@ async function boot() {
   if (params.get("userId") && !params.get("placeId")) return followUser(params.get("userId"));
   if (params.get("placeId")) return startPlayer();
   showLauncher();
+  $("side-mods")?.addEventListener("click", (e) => { e.preventDefault(); openMods(); });
 }
 
 // Sidebar pill: HTTP + WebSockets go over Wisp; game traffic over the WebTransport relay.
@@ -34,6 +36,8 @@ async function showProxyStatus() {
 function startPlayer() {
   document.body.classList.add("playing");
   $("player").hidden = false;
+  patchCanvas();
+  initMods();
   // Roblox's player leaves with window.close() then location.replace("about:blank")
   // (Cancel, "Back to games", leaving a game). Going back to the launcher and
   // throwing here stops it before the about:blank step.

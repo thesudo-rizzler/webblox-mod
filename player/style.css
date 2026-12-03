@@ -299,3 +299,45 @@ dialog[open] { animation: pop .18s ease-out; }
 .proxy-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 0 3px rgb(245 158 11 / .18); }
 .proxy-pill.ok .dot { background: #22c55e; box-shadow: 0 0 0 3px rgb(34 197 94 / .18); }
 .proxy-pill.bad .dot { background: #ef4444; box-shadow: 0 0 0 3px rgb(239 68 68 / .18); }
+
+/* ---- mods ---- */
+.mods-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.mods-fps { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3; pointer-events: none;
+  font: 600 12px/1 ui-monospace, monospace; color: #fff; background: rgb(0 0 0 / .5); padding: 4px 8px; border-radius: 6px; }
+.mods-cross { position: fixed; top: 50%; left: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); z-index: 3; pointer-events: none;
+  background: linear-gradient(#fff, #fff) center / 2px 100% no-repeat, linear-gradient(#fff, #fff) center / 100% 2px no-repeat;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+.mods-fps[hidden], .mods-cross[hidden], .mods-overlay[hidden] { display: none; }
+.mods-btn { position: fixed; top: 8px; right: 64px; z-index: 4; font: 600 12px system-ui, sans-serif; color: #fff;
+  background: rgb(0 0 0 / .45); border: 1px solid rgb(255 255 255 / .2); border-radius: 8px; padding: 5px 10px; cursor: pointer; opacity: .6; }
+.mods-btn:hover { opacity: 1; }
+body:not(.playing) .mods-btn { display: none; }
+.mods-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; background: var(--bg-2); color: var(--fg);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); font-family: inherit; }
+.mods-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.mods-dialog h2 { margin: 0; font-size: 20px; }
+.mods-dialog h3 { margin: 20px 0 10px; font-size: 15px; }
+.mods-dialog h4 { margin: 18px 0 4px; font-size: 13px; }
+.mods-dialog p { margin: 4px 0 10px; font-size: 13px; }
+.mods-head { display: flex; align-items: center; justify-content: space-between; }
+.mods-grid { display: grid; gap: 12px; }
+.mods-slider { display: grid; gap: 6px; font-size: 13px; }
+.mods-slider span { display: flex; justify-content: space-between; }
+.mods-slider output { color: var(--muted); font-variant-numeric: tabular-nums; }
+.mods-slider input { width: 100%; accent-color: var(--accent); }
+.mods-toggles { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; font-size: 13px; }
+.mods-toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.mods-toggle input { accent-color: var(--accent); }
+.mods-add { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.mods-add input[type=text] { background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font: inherit; }
+.mods-add input[type=file] { font-size: 13px; color: var(--muted); }
+.mods-list { display: grid; gap: 8px; margin-top: 8px; }
+.mods-item { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+.mods-item img { width: 40px; height: 40px; object-fit: contain; border-radius: 6px; background: var(--card-2); }
+.mods-item span { flex: 1; display: grid; min-width: 0; font-size: 13px; }
+.mods-item small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mods-recent { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.mods-thumb { display: grid; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px; cursor: pointer; color: var(--muted); }
+.mods-thumb:hover { border-color: var(--accent); }
+.mods-thumb img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--card-2); border-radius: 6px; }
+.mods-thumb small { font-size: 10px; overflow: hidden; text-overflow: ellipsis; }
