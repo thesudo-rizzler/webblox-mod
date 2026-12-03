@@ -156,8 +156,10 @@ function tick(now) {
   if (mods.fps) {
     frames++;
     if (now - lastFps >= 500) {
-      fpsEl.textContent = `${Math.round((frames * 1000) / (now - lastFps))} FPS`;
-      frames = 0; lastFps = now;
+      // Game frames when we can count them (WebGPU), else page frames.
+      const n = presented || frames;
+      fpsEl.textContent = `${Math.round((n * 1000) / (now - lastFps))} FPS`;
+      frames = 0; presented = 0; lastFps = now;
     }
   }
   if (mods.blur > 0 && game && game.width && game.height) {
@@ -172,18 +174,29 @@ function tick(now) {
 }
 
 // The engine draws with WebGL or WebGPU. Reading its canvas back between
-// frames (for the blur) needs the drawing buffer kept, so ask for that.
+// frames (for the blur) needs the drawing buffer kept, which costs speed, so
+// that is only asked for when blur is on at join. Frames the game actually
+// presents are counted for the FPS counter.
+let presented = 0;
 export function patchCanvas() {
+  const blur = mods.blur > 0;
   const orig = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (type, attrs) {
-    if (this.id === "canvas" && /^webgl/.test(type)) attrs = { ...(attrs || {}), preserveDrawingBuffer: true };
+    if (blur && this.id === "canvas" && /^webgl/.test(type)) attrs = { ...(attrs || {}), preserveDrawingBuffer: true };
     return orig.call(this, type, attrs);
   };
   if (window.GPUCanvasContext) {
-    const conf = GPUCanvasContext.prototype.configure;
-    GPUCanvasContext.prototype.configure = function (c) {
+    const P = GPUCanvasContext.prototype;
+    const conf = P.configure, cur = P.getCurrentTexture;
+    if (blur) P.configure = function (c) {
       if (this.canvas?.id === "canvas") c = { ...c, usage: (c.usage ?? 0x10) | 0x01 }; // + COPY_SRC
       return conf.call(this, c);
+    };
+    let last = null;
+    P.getCurrentTexture = function () {
+      const t = cur.call(this);
+      if (t !== last) { last = t; presented++; }
+      return t;
     };
   }
 }
@@ -257,7 +270,8 @@ function buildDialog() {
 
   d.append(
     el("header", { className: "mods-head" }, el("h2", { textContent: "Mods" }), close),
-    el("h3", { textContent: "Effects" }), fx, tg, el("div", { className: "dialog-actions" }, reset),
+    el("h3", { textContent: "Effects" }),
+    el("p", { className: "muted", textContent: "Motion blur slows the game a little. If you turn it on mid-game, rejoin for it to work." }), fx, tg, el("div", { className: "dialog-actions" }, reset),
     el("h3", { textContent: "Image swaps" }),
     el("p", { className: "muted", textContent: "Replace any image or texture with your own. Changes show after you rejoin." }),
     el("div", { className: "mods-add" }, idIn, fileIn, add), msg,
