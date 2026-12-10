@@ -53,7 +53,11 @@ html.minimal #fps, html.minimal #stats { background: none !important; padding: 0
 html.minimal #fps { bottom: 34px !important; }
 html.minimal #stats { bottom: 48px !important; }`;
   css.textContent += `
-#ultra-settings { display: none; }
+#ultra-settings, #ultra-friends, #ultra-list { display: none; }
+html.ultra #ultra-friends:not([hidden]) { display: block; width: auto; margin: 0; }
+html.ultra #ultra-list:not([hidden]) { display: block; position: fixed; top: var(--top); right: 8px; z-index: 40; width: 240px;
+  max-height: 60vh; overflow: auto; padding: 8px 12px; background: #0a1528; border: 1px solid #17345f; border-radius: 12px; color: #e8f1ff; }
+#ultra-list div { padding: 6px 0; }
 html.ultra { color-scheme: dark; --bg: #000; --bg-2: #050a14; --card: #0a1528; --card-2: #10223f; --fg: #e8f1ff;
   --muted: #8fa8cc; --line: #17345f; --accent: #1e6fe0; --accent-2: #1e6fe0; --grad: linear-gradient(#1e6fe0, #1e6fe0);
   --side: 0px; background: #000 !important; }
@@ -98,6 +102,7 @@ html.ultra #themes { display: none; }
 
     // Ultra minimal: the home page keeps only these three sections.
     function filterRows() {
+      readFriends();
       const home = /^(#\/?(home)?)?$/.test(location.hash);
       for (const row of document.querySelectorAll('#view .row')) {
         const title = row.querySelector('.row-head')?.textContent || '';
@@ -105,6 +110,39 @@ html.ultra #themes { display: none; }
         row.classList.toggle('ultra-hide', home && !loading && !/recently|continue|favou?rite|recommend/i.test(title));
       }
     }
+    // "N friends online" button, read from the (hidden) Friends row on Home.
+    const online = document.createElement('button');
+    online.type = 'button';
+    online.id = 'ultra-friends';
+    online.className = 'btn';
+    online.hidden = true;
+    const panel = document.createElement('div');
+    panel.id = 'ultra-list';
+    panel.hidden = true;
+    online.addEventListener('click', (e) => { e.stopPropagation(); panel.hidden = !panel.hidden; });
+    document.addEventListener('click', (e) => { if (!panel.contains(e.target)) panel.hidden = true; });
+    document.querySelector('.topbar')?.append(online);
+    document.body.append(panel);
+
+    function readFriends() {
+      const all = [...document.querySelectorAll('#view .friend:is(.online, .playing, .studio, .offline)')];
+      if (!all.length) return; // not on a page with friends: keep the last list
+      const on = all.filter((f) => !f.classList.contains('offline'));
+      online.hidden = false;
+      online.textContent = `${on.length} friend${on.length === 1 ? '' : 's'} online`;
+      panel.replaceChildren(...(on.length ? on : [null]).map((f) => {
+        const line = document.createElement('div');
+        if (!f) { line.textContent = 'Nobody is online right now.'; return line; }
+        const name = document.createElement('b');
+        name.textContent = f.querySelector('.friend-name')?.textContent || 'Friend';
+        const status = document.createElement('small');
+        status.textContent = f.querySelector('.friend-status')?.textContent ||
+          (f.classList.contains('playing') ? 'Playing a game' : 'Online');
+        line.append(name, status);
+        return line;
+      }));
+    }
+
     const view = document.getElementById('view');
     if (view) new MutationObserver(filterRows).observe(view, { childList: true, subtree: true });
     window.addEventListener('hashchange', filterRows);
