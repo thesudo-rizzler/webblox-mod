@@ -43,13 +43,13 @@ body:not(.playing) #crosshair { display: none; }
       <label>Chromebook mode <input type="checkbox" name="chromebook"></label>
       <label>Crosshair <select name="cross"><option value="off">Off</option><option value="dot">Dot</option><option value="plus">Plus</option></select></label>
       <label>Crosshair color <input type="color" name="color"></label>
-      <label>Memory &amp; freeze report <input type="checkbox" name="report"></label>
+      <button class="btn" type="button" id="open-mods">Mods &amp; effects</button>
+      <label>FPS counter <input type="checkbox" name="fps"></label>
       <details><summary>Advanced</summary>
+        <label>Memory &amp; freeze report <input type="checkbox" name="report"></label>
         <label>Game resolution (Chromebook mode) <select name="scale"><option value="">Auto</option><option value="1">100%</option><option value="0.85">85%</option><option value="0.75">75%</option><option value="0.65">65%</option><option value="0.5">50%</option></select></label>
         <button class="btn" type="button" id="reload">Reload to apply (rejoins the game)</button>
       </details>
-      <button class="btn" type="button" id="open-mods">Mods &amp; effects</button>
-      <label>FPS counter <input type="checkbox" name="fps"></label>
       <button class="btn primary" type="button">Done</button>`;
     const cross = document.createElement('div');
     cross.id = 'crosshair';
@@ -66,7 +66,7 @@ body:not(.playing) #crosshair { display: none; }
 
     function showThemes() {
       const { list, set, get } = window.webbloxThemes;
-      box.querySelector('summary').textContent = 'Theme: ' + list[get()];
+      box.querySelector('#themes summary').textContent = 'Theme: ' + list[get()];
       box.querySelector('#themes div').replaceChildren(...Object.entries(list).map(([id, name]) => {
         const b = document.createElement('button');
         b.type = 'button';
