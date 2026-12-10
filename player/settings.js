@@ -32,6 +32,12 @@ body:not(.playing) #crosshair { display: none; }
   border: 1px solid rgb(0 120 212 / .25); background: rgb(0 140 230 / .08); }
 #settings #themes div button { margin-top: 6px; text-align: left; }
 #settings button { display: block; width: 100%; margin-top: 16px; padding: 12px; font-size: 16px; }`;
+  css.textContent += `
+html.minimal body::before, html.minimal :is(.proxy-pill, .side-foot, #cb-status), html.minimal .thumb::after { display: none; }
+html.minimal :is(.row, .tab-pane) { background: none; border-color: transparent; box-shadow: none; padding-left: 0; padding-right: 0; }
+html.minimal :is(.hero, .topbar, .sidebar, .btn, .game-card .thumb) { box-shadow: none; text-shadow: none; }
+#welcome { padding: 24px; text-align: center; color: var(--fg); }
+#welcome button { margin: 8px 4px 0; }`;
   document.head.append(css);
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -40,6 +46,7 @@ body:not(.playing) #crosshair { display: none; }
     box.className = 'small-dialog';
     box.innerHTML = `<h2>Settings</h2>
       <details id="themes"><summary></summary><div></div></details>
+      <label>Minimal UI <input type="checkbox" name="minimal"></label>
       <label>Chromebook mode <input type="checkbox" name="chromebook"></label>
       <label>Crosshair <select name="cross"><option value="off">Off</option><option value="dot">Dot</option><option value="plus">Plus</option></select></label>
       <label>Crosshair color <input type="color" name="color"></label>
@@ -58,6 +65,7 @@ body:not(.playing) #crosshair { display: none; }
 
     function apply() {
       root.classList.toggle('no-fps', !cfg.fps);
+      root.classList.toggle('minimal', !!cfg.minimal);
       const c = cfg.color;
       cross.innerHTML = cfg.cross === 'off' ? '' : `<svg width="24" height="24" viewBox="0 0 24 24" stroke="${c}" stroke-width="2">${
         cfg.cross === 'dot' ? `<circle cx="12" cy="12" r="3" fill="${c}"/>` : '<path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>'}</svg>`;
@@ -83,6 +91,7 @@ body:not(.playing) #crosshair { display: none; }
       showThemes();
       field('chromebook').checked = root.classList.contains('chromebook');
       field('cross').value = cfg.cross;
+      field('minimal').checked = !!cfg.minimal;
       field('color').value = cfg.color;
       field('fps').checked = cfg.fps;
       field('report').checked = !!cfg.report;
@@ -147,6 +156,25 @@ body:not(.playing) #crosshair { display: none; }
     }, 1000);
 
     apply();
+
+    // First visit: ask which look they want.
+    if (cfg.minimal === undefined && !/[?&](placeId|userId)=/.test(location.search)) {
+      const hello = document.createElement('dialog');
+      hello.id = 'welcome';
+      hello.className = 'small-dialog';
+      hello.innerHTML = `<h2>Welcome to WebBlox!</h2><p>Pick a look. You can change it later in Settings.</p>
+        <button class="btn primary" type="button" data-minimal="">Full UI</button>
+        <button class="btn" type="button" data-minimal="1">Minimal UI</button>`;
+      hello.addEventListener('click', (e) => {
+        const pick = e.target.dataset?.minimal;
+        if (pick === undefined) return;
+        cfg.minimal = pick === '1';
+        apply();
+        hello.close();
+      });
+      document.body.append(hello);
+      hello.showModal();
+    }
   });
 })();
 
