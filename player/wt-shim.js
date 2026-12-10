@@ -9,6 +9,14 @@
   if (Native && Native.__webblox) return;
   const ROBLOX = /(^|\.)roblox\.com$/;
   const DGRAM = 1, OPEN = 2, DATA = 3, FIN = 4, RESET = 5;
+  // Game packets are allowed to get lost, so drop them instead of letting a
+  // backlog pile up and arrive late.
+  const MAX_SEND_BACKLOG = 64 * 1024; // bytes waiting to be sent
+  const MAX_RECV_BACKLOG = 256; // packets the engine hasn't read yet
+  let dropped = 0;
+  const drop = (why) => {
+    if (dropped++ % 100 === 0) console.warn(`[webblox] dropping late packets (${why}), total ${dropped}`);
+  };
   const wsUrl = () => `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/wt-ws/`;
 
   const frame = (kind, id, payload) => {
@@ -49,7 +57,10 @@
         maxDatagramSize: 1200,
         incomingHighWaterMark: 1, outgoingHighWaterMark: 1, incomingMaxAge: null, outgoingMaxAge: null,
         readable: new ReadableStream({ start: (c) => { dgramCtl = c; } }),
-        writable: new WritableStream({ write: (chunk) => { send(frame(DGRAM, 0, chunk)); } }),
+        writable: new WritableStream({ write: (chunk) => {
+          if (ws.bufferedAmount > MAX_SEND_BACKLOG) drop("upload too slow");
+          else send(frame(DGRAM, 0, chunk));
+        } }),
       };
       this.datagrams = datagrams;
       this.incomingUnidirectionalStreams = new ReadableStream({ start: (c) => { uniCtl = c; } });
@@ -91,7 +102,10 @@
         const buf = new Uint8Array(ev.data);
         if (buf.length < 5) return;
         const kind = buf[0], id = new DataView(ev.data).getUint32(1), payload = buf.subarray(5);
-        if (kind === DGRAM) { try { dgramCtl.enqueue(payload); } catch {} }
+        if (kind === DGRAM) {
+          if (dgramCtl.desiredSize < -MAX_RECV_BACKLOG) drop("device too slow");
+          else { try { dgramCtl.enqueue(payload); } catch {} }
+        }
         else if (kind === OPEN) {
           let ctl;
           const rs = new ReadableStream({ start: (c) => { ctl = c; } });
