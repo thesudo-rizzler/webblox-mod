@@ -44,6 +44,9 @@ html.minimal .hero :is(h1, p) { max-width: none; margin-left: auto; margin-right
 #welcome button { min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   padding: 12px; border-radius: 18px; border: 3px solid var(--accent); background: var(--card-2); color: var(--fg); font: inherit; cursor: pointer; }
 #welcome button img { max-width: 100%; max-height: 80px; }
+html.minimal .greeting img { display: none !important; }
+html.minimal .greeting { flex-direction: column; justify-content: center; text-align: center; gap: 0; }
+.sidebar .side-foot { margin-top: 0; padding-top: 4px; }
 #welcome button:hover { filter: brightness(1.08); transform: scale(1.02); }
 html.minimal #fps, html.minimal #stats { background: none !important; padding: 0 !important; right: 6px !important;
   font-size: 10px !important; opacity: .75; text-shadow: 0 1px 2px #000 !important; }
