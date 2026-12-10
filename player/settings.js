@@ -60,7 +60,7 @@ html.minimal #stats { bottom: 48px !important; }`;
     box.className = 'small-dialog';
     box.innerHTML = `<h2>Settings</h2>
       <details id="themes"><summary></summary><div></div></details>
-      <label>Minimal UI <input type="checkbox" name="minimal"></label>
+      <label>Minimal UI <input type="checkbox" name="uiLook"></label>
       <label>Chromebook mode <input type="checkbox" name="chromebook"></label>
       <label>Crosshair <select name="cross"><option value="off">Off</option><option value="dot">Dot</option><option value="plus">Plus</option></select></label>
       <label>Crosshair color <input type="color" name="color"></label>
@@ -105,7 +105,7 @@ html.minimal #stats { bottom: 48px !important; }`;
       showThemes();
       field('chromebook').checked = root.classList.contains('chromebook');
       field('cross').value = cfg.cross;
-      field('minimal').checked = !!cfg.uiLook;
+      field('uiLook').checked = !!cfg.uiLook;
       field('color').value = cfg.color;
       field('fps').checked = cfg.fps;
       field('report').checked = !!cfg.report;
