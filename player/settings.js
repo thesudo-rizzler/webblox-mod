@@ -43,7 +43,7 @@ body:not(.playing) #crosshair { display: none; }
       <label>Chromebook mode <input type="checkbox" name="chromebook"></label>
       <label>Crosshair <select name="cross"><option value="off">Off</option><option value="dot">Dot</option><option value="plus">Plus</option></select></label>
       <label>Crosshair color <input type="color" name="color"></label>
-      <label>Performance stats <input type="checkbox" name="stats"></label>
+      <label>Memory &amp; freeze report <input type="checkbox" name="report"></label>
       <details><summary>Advanced</summary>
         <label>Game resolution (Chromebook mode) <select name="scale"><option value="">Auto</option><option value="1">100%</option><option value="0.85">85%</option><option value="0.75">75%</option><option value="0.65">65%</option><option value="0.5">50%</option></select></label>
         <button class="btn" type="button" id="reload">Reload to apply (rejoins the game)</button>
@@ -85,7 +85,7 @@ body:not(.playing) #crosshair { display: none; }
       field('cross').value = cfg.cross;
       field('color').value = cfg.color;
       field('fps').checked = cfg.fps;
-      field('stats').checked = !!cfg.stats;
+      field('report').checked = !!cfg.report;
       try { field('scale').value = localStorage.getItem('webblox-scale') || ''; } catch {}
       box.showModal();
     }
@@ -129,12 +129,12 @@ body:not(.playing) #crosshair { display: none; }
       if (hiddenSince || document.hidden) hiddenSince = false; // switching tabs isn't a freeze
       else {
         worst = Math.max(worst, gap);
-        if (gap > 1000) { freeze = (gap / 1000).toFixed(1) + ' s'; console.warn('[webblox] froze for ' + freeze); }
+        if (cfg.report && gap > 1000) { freeze = (gap / 1000).toFixed(1) + ' s'; console.warn('[webblox] froze for ' + freeze); }
       }
       requestAnimationFrame(frame);
     });
     setInterval(() => {
-      const show = cfg.stats && document.body.classList.contains('playing');
+      const show = cfg.report && document.body.classList.contains('playing');
       hud.hidden = !show;
       if (show && !asking && ticks++ % 20 === 0 && performance.measureUserAgentSpecificMemory) {
         asking = true;
@@ -151,10 +151,13 @@ body:not(.playing) #crosshair { display: none; }
 })();
 
 // Freeze report: after the page stalls for over a second, log which script was busy.
+const reportOn = () => {
+  try { return !!JSON.parse(localStorage.getItem('webblox-settings'))?.report; } catch { return false; }
+};
 try {
   new PerformanceObserver((list) => {
     for (const f of list.getEntries()) {
-      if (f.duration < 1000) continue;
+      if (f.duration < 1000 || !reportOn()) continue;
       const who = (f.scripts || []).map((s) => `${(s.sourceURL || 'unknown').split('/').pop()} ${s.sourceFunctionName} ${Math.round(s.duration)}ms`);
       console.warn(`[webblox] FREEZE ${(f.duration / 1000).toFixed(1)}s: ${who.join(', ') || 'no script named'}`);
     }
