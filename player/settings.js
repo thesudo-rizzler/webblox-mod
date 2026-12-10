@@ -149,3 +149,14 @@ body:not(.playing) #crosshair { display: none; }
     apply();
   });
 })();
+
+// Freeze report: after the page stalls for over a second, log which script was busy.
+try {
+  new PerformanceObserver((list) => {
+    for (const f of list.getEntries()) {
+      if (f.duration < 1000) continue;
+      const who = (f.scripts || []).map((s) => `${(s.sourceURL || 'unknown').split('/').pop()} ${s.sourceFunctionName} ${Math.round(s.duration)}ms`);
+      console.warn(`[webblox] FREEZE ${(f.duration / 1000).toFixed(1)}s: ${who.join(', ') || 'no script named'}`);
+    }
+  }).observe({ type: 'long-animation-frame' });
+} catch {}
