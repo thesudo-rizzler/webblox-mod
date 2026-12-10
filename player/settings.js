@@ -52,6 +52,24 @@ html.minimal #fps, html.minimal #stats { background: none !important; padding: 0
   font-size: 10px !important; opacity: .75; text-shadow: 0 1px 2px #000 !important; }
 html.minimal #fps { bottom: 34px !important; }
 html.minimal #stats { bottom: 48px !important; }`;
+  css.textContent += `
+#ultra-settings { display: none; }
+html.ultra { color-scheme: dark; --bg: #000; --bg-2: #050a14; --card: #0a1528; --card-2: #10223f; --fg: #e8f1ff;
+  --muted: #8fa8cc; --line: #17345f; --accent: #1e6fe0; --accent-2: #1e6fe0; --grad: linear-gradient(#1e6fe0, #1e6fe0);
+  --side: 0px; background: #000 !important; }
+html.ultra *, html.ultra *::before, html.ultra *::after { box-shadow: none !important; text-shadow: none !important;
+  animation: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.ultra body::before, html.ultra .thumb::after,
+html.ultra :is(.sidebar, .scrim, .menu-toggle, .topnav, .hero, .greeting, .ultra-hide) { display: none !important; }
+html.ultra :is(.content, #view) { margin-left: 0 !important; }
+html.ultra :is(body, .app, .row, .tab-pane) { background: none !important; border-color: transparent !important; }
+html.ultra .topbar { background: #000 !important; border-color: #17345f !important; }
+html.ultra :is(dialog, .menu, .search, .btn, .nav-btn, .account-btn, #settings label, #settings summary) {
+  background: #0a1528 !important; color: #e8f1ff !important; border-color: #17345f !important; }
+html.ultra .btn.primary, html.ultra .play-btn.btn { background: #1e6fe0 !important; }
+html.ultra #ultra-settings { display: block; width: auto; margin: 0; }
+html.ultra #themes { display: none; }
+#settings small { display: block; font-size: 10px; font-weight: 400; opacity: .7; }`;
   document.head.append(css);
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -67,6 +85,7 @@ html.minimal #stats { bottom: 48px !important; }`;
       <button class="btn" type="button" id="open-mods">Mods &amp; effects</button>
       <label>FPS counter <input type="checkbox" name="fps"></label>
       <details><summary>Advanced</summary>
+        <label><span>Ultra minimal UI<br><small>only for Chromebooks!</small></span> <input type="checkbox" name="ultra"></label>
         <label>Memory &amp; freeze report <input type="checkbox" name="report"></label>
         <label>Game resolution (Chromebook mode) <select name="scale"><option value="">Auto</option><option value="1">100%</option><option value="0.85">85%</option><option value="0.75">75%</option><option value="0.65">65%</option><option value="0.5">50%</option></select></label>
         <button class="btn" type="button" id="reload">Reload to apply (rejoins the game)</button>
@@ -77,8 +96,35 @@ html.minimal #stats { bottom: 48px !important; }`;
     document.body.append(box, cross);
     const field = (n) => box.querySelector(`[name="${n}"]`);
 
+    // Ultra minimal: the home page keeps only these three sections.
+    function filterRows() {
+      const home = /^(#\/?(home)?)?$/.test(location.hash);
+      for (const row of document.querySelectorAll('#view .row')) {
+        const title = row.querySelector('.row-head')?.textContent || '';
+        const loading = row.querySelector('.skel');
+        row.classList.toggle('ultra-hide', home && !loading && !/recently|continue|favou?rite|recommend/i.test(title));
+      }
+    }
+    const view = document.getElementById('view');
+    if (view) new MutationObserver(filterRows).observe(view, { childList: true, subtree: true });
+    window.addEventListener('hashchange', filterRows);
+
+    // The sidebar is hidden in ultra minimal, so keep a way back into Settings.
+    const gear = document.createElement('button');
+    gear.type = 'button';
+    gear.id = 'ultra-settings';
+    gear.className = 'btn';
+    gear.textContent = 'Settings';
+    gear.addEventListener('click', () => open());
+    document.querySelector('.topbar')?.append(gear);
+
     function apply() {
       root.classList.toggle('no-fps', !cfg.fps);
+      const was = root.classList.contains('ultra');
+      root.classList.toggle('ultra', !!cfg.ultra);
+      if (cfg.ultra) root.classList.remove('neon', 'retro');
+      else if (was) window.webbloxThemes?.set(window.webbloxThemes.get()); // bring the theme back
+      filterRows();
       root.classList.toggle('minimal', !!cfg.uiLook);
       const c = cfg.color;
       cross.innerHTML = cfg.cross === 'off' ? '' : `<svg width="24" height="24" viewBox="0 0 24 24" stroke="${c}" stroke-width="2">${
@@ -108,6 +154,7 @@ html.minimal #stats { bottom: 48px !important; }`;
       field('uiLook').checked = !!cfg.uiLook;
       field('color').value = cfg.color;
       field('fps').checked = cfg.fps;
+      field('ultra').checked = !!cfg.ultra;
       field('report').checked = !!cfg.report;
       try { field('scale').value = localStorage.getItem('webblox-scale') || ''; } catch {}
       box.showModal();
