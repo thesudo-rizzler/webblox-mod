@@ -55,9 +55,11 @@ html.minimal #stats { bottom: 48px !important; }`;
   css.textContent += `
 #ultra-settings, #ultra-friends, #ultra-list { display: none; }
 html.ultra #ultra-friends:not([hidden]) { display: block; width: auto; margin: 0; }
-html.ultra #ultra-list:not([hidden]) { display: block; position: fixed; top: var(--top); right: 8px; z-index: 40; width: 240px;
+html.ultra #ultra-list:not([hidden]) { display: block; position: fixed; top: 64px; right: 8px; z-index: 9999; width: 240px;
   max-height: 60vh; overflow: auto; padding: 8px 12px; background: #0a1528; border: 1px solid #17345f; border-radius: 12px; color: #e8f1ff; }
 #ultra-list div { padding: 6px 0; }
+#ultra-list button { display: block; width: 100%; padding: 8px; text-align: left; background: none; border: 0; border-radius: 8px; color: inherit; font: inherit; cursor: pointer; }
+#ultra-list button:hover { background: #17345f; }
 html.ultra { color-scheme: dark; --bg: #000; --bg-2: #050a14; --card: #0a1528; --card-2: #10223f; --fg: #e8f1ff;
   --muted: #8fa8cc; --line: #17345f; --accent: #1e6fe0; --accent-2: #1e6fe0; --grad: linear-gradient(#1e6fe0, #1e6fe0);
   --side: 0px; background: #000 !important; }
@@ -119,7 +121,7 @@ html.ultra #themes { display: none; }
     const panel = document.createElement('div');
     panel.id = 'ultra-list';
     panel.hidden = true;
-    online.addEventListener('click', (e) => { e.stopPropagation(); panel.hidden = !panel.hidden; });
+    online.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); panel.hidden = !panel.hidden; });
     document.addEventListener('click', (e) => { if (!panel.contains(e.target)) panel.hidden = true; });
     document.querySelector('.topbar')?.append(online);
     document.body.append(panel);
@@ -129,9 +131,12 @@ html.ultra #themes { display: none; }
       if (!all.length) return; // not on a page with friends: keep the last list
       const on = all.filter((f) => !f.classList.contains('offline'));
       online.hidden = false;
-      online.textContent = `${on.length} friend${on.length === 1 ? '' : 's'} online`;
+      const dot = document.createElement('i');
+      dot.style.cssText = 'display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:' +
+        (on.length ? '#22c55e' : '#6b7280');
+      online.replaceChildren(dot, `${on.length} friend${on.length === 1 ? '' : 's'} online`);
       panel.replaceChildren(...(on.length ? on : [null]).map((f) => {
-        const line = document.createElement('div');
+        const line = document.createElement(f ? 'button' : 'div');
         if (!f) { line.textContent = 'Nobody is online right now.'; return line; }
         const name = document.createElement('b');
         name.textContent = f.querySelector('.friend-name')?.textContent || 'Friend';
@@ -139,6 +144,8 @@ html.ultra #themes { display: none; }
         status.textContent = f.querySelector('.friend-status')?.textContent ||
           (f.classList.contains('playing') ? 'Playing a game' : 'Online');
         line.append(name, status);
+        line.type = 'button';
+        line.addEventListener('click', () => { panel.hidden = true; f.click(); }); // same as clicking them on Home
         return line;
       }));
     }
