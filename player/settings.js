@@ -33,10 +33,6 @@ body:not(.playing) #crosshair { display: none; }
 #settings #themes div button { margin-top: 6px; text-align: left; }
 #settings button { display: block; width: 100%; margin-top: 16px; padding: 12px; font-size: 16px; }`;
   css.textContent += `
-html.minimal :is(.hero img, .hero .avatar, .side-me img, .account-btn img) { display: none !important; }
-html.minimal :is(.hero, .row, .tab-pane) { background: none; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-html.minimal .hero, html.minimal .hero div { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-html.minimal .hero :is(h1, p) { max-width: none; margin-left: auto; margin-right: auto; }
 #welcome { width: min(520px, 92vw); max-width: none; padding: 0; overflow: hidden; border-radius: 22px; color: var(--fg); text-align: center; }
 #welcome header { padding: 16px; border-bottom: 3px solid var(--accent); }
 #welcome h2, #welcome p { margin: 0; }
@@ -44,14 +40,8 @@ html.minimal .hero :is(h1, p) { max-width: none; margin-left: auto; margin-right
 #welcome button { min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   padding: 12px; border-radius: 18px; border: 3px solid var(--accent); background: var(--card-2); color: var(--fg); font: inherit; cursor: pointer; }
 #welcome button img { max-width: 100%; max-height: 80px; }
-html.minimal .greeting img { display: none !important; }
-html.minimal .greeting { flex-direction: column; justify-content: center; text-align: center; gap: 0; }
 .sidebar .side-foot { margin-top: 0; padding-top: 4px; }
-#welcome button:hover { filter: brightness(1.08); transform: scale(1.02); }
-html.minimal #fps, html.minimal #stats { background: none !important; padding: 0 !important; right: 6px !important;
-  font-size: 10px !important; opacity: .75; text-shadow: 0 1px 2px #000 !important; }
-html.minimal #fps { bottom: 34px !important; }
-html.minimal #stats { bottom: 48px !important; }`;
+#welcome button:hover { filter: brightness(1.08); transform: scale(1.02); }`;
   css.textContent += `
 #ultra-settings, #ultra-friends, #ultra-list { display: none; }
 html.ultra #ultra-friends:not([hidden]) { display: block; width: auto; margin: 0; }
@@ -84,14 +74,13 @@ html.ultra #themes { display: none; }
     box.className = 'small-dialog';
     box.innerHTML = `<h2>Settings</h2>
       <details id="themes"><summary></summary><div></div></details>
-      <label>Minimal UI <input type="checkbox" name="uiLook"></label>
+      <label>Minimal UI <input type="checkbox" name="ultra"></label>
       <label>Chromebook mode <input type="checkbox" name="chromebook"></label>
       <label>Crosshair <select name="cross"><option value="off">Off</option><option value="dot">Dot</option><option value="plus">Plus</option></select></label>
       <label>Crosshair color <input type="color" name="color"></label>
       <button class="btn" type="button" id="open-mods">Mods &amp; effects</button>
       <label>FPS counter <input type="checkbox" name="fps"></label>
       <details><summary>Advanced</summary>
-        <label><span>Ultra minimal UI<br><small>only for Chromebooks!</small></span> <input type="checkbox" name="ultra"></label>
         <label>Freeze report <input type="checkbox" name="report"></label>
         <label>Game resolution (Chromebook mode) <select name="scale"><option value="">Auto</option><option value="1">100%</option><option value="0.85">85%</option><option value="0.75">75%</option><option value="0.65">65%</option><option value="0.5">50%</option></select></label>
         <button class="btn" type="button" id="reload">Reload to apply (rejoins the game)</button>
@@ -170,7 +159,6 @@ html.ultra #themes { display: none; }
       if (cfg.ultra) root.classList.remove('neon', 'retro');
       else if (was) window.webbloxThemes?.set(window.webbloxThemes.get()); // bring the theme back
       filterRows();
-      root.classList.toggle('minimal', !!cfg.uiLook);
       const c = cfg.color;
       cross.innerHTML = cfg.cross === 'off' ? '' : `<svg width="24" height="24" viewBox="0 0 24 24" stroke="${c}" stroke-width="2">${
         cfg.cross === 'dot' ? `<circle cx="12" cy="12" r="3" fill="${c}"/>` : '<path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>'}</svg>`;
@@ -196,7 +184,6 @@ html.ultra #themes { display: none; }
       showThemes();
       field('chromebook').checked = root.classList.contains('chromebook');
       field('cross').value = cfg.cross;
-      field('uiLook').checked = !!cfg.uiLook;
       field('color').value = cfg.color;
       field('fps').checked = cfg.fps;
       field('ultra').checked = !!cfg.ultra;
@@ -256,6 +243,7 @@ html.ultra #themes { display: none; }
       worst = 0;
     }, 1000);
 
+    if (cfg.ultra === undefined && cfg.uiLook) cfg.ultra = true;
     apply();
 
     // First visit: ask which look they want.
@@ -271,7 +259,7 @@ html.ultra #themes { display: none; }
       hello.addEventListener('click', (e) => {
         const pick = e.target.closest('button')?.dataset.minimal;
         if (pick === undefined) return;
-        cfg.uiLook = pick === '1';
+        cfg.uiLook = cfg.ultra = pick === '1';
         apply();
         hello.close();
       });
