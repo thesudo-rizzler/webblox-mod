@@ -25,12 +25,21 @@ html.chromebook { background: #bfe8ff !important; }
 .chromebook .topbar, .chromebook .sidebar, .chromebook dialog, .chromebook .menu { background: #eaf8ff !important; }
 #cb-status { position: fixed; bottom: 8px; right: 8px; z-index: 9999; opacity: .85;
   padding: 4px 10px; border-radius: 999px; color: #fff; font: 600 12px system-ui; pointer-events: none; }
-.chromebook #canvas { width: ${window.webbloxScale * 100}% !important; height: ${window.webbloxScale * 100}% !important;
-  transform: scale(${1 / window.webbloxScale}); transform-origin: 0 0; }
 body:not(.playing) #cb-status { display: none; }`;
   document.head.append(css);
 
   try { root.classList.toggle('chromebook', localStorage.getItem(KEY) === '1'); } catch {}
+
+  // The engine has its own resolution setting: ?renderScale= in the address.
+  // It keeps the picture full screen and the mouse lined up. Read once at join.
+  function setRenderScale(on) {
+    const url = new URL(location.href);
+    if (!url.searchParams.has('placeId') && !url.searchParams.has('userId')) return;
+    if (on) url.searchParams.set('renderScale', window.webbloxScale);
+    else url.searchParams.delete('renderScale');
+    history.replaceState(null, '', url);
+  }
+  setRenderScale(root.classList.contains('chromebook'));
 
   // Always-visible label showing whether Chromebook mode is on.
   function showStatus() {
@@ -58,7 +67,7 @@ body:not(.playing) #cb-status { display: none; }`;
   function toggle() {
     const on = root.classList.toggle('chromebook');
     try { localStorage.setItem(KEY, on ? '1' : '0'); } catch {}
-    window.dispatchEvent(new Event('resize')); // let the game fit the new size
+    setRenderScale(on); // reload the game to change resolution
     showStatus();
   }
 
@@ -95,37 +104,5 @@ body:not(.playing) #cb-status { display: none; }`;
     el.hidden = true;
     document.body.append(el);
     requestAnimationFrame(tick);
-  });
-})();
-
-// The canvas is drawn smaller and stretched to full screen, so mouse and
-// touch positions are shrunk by the same amount to keep them lined up.
-(() => {
-  const SCALE = window.webbloxScale;
-  const canvas = () => document.getElementById('canvas');
-  const active = () => document.documentElement.classList.contains('chromebook') &&
-    document.body?.classList.contains('playing') && document.fullscreenElement !== canvas();
-
-  for (const [proto, names] of [
-    [MouseEvent.prototype, ['clientX', 'clientY', 'pageX', 'pageY', 'x', 'y']],
-    [window.Touch?.prototype, ['clientX', 'clientY', 'pageX', 'pageY']],
-  ]) {
-    if (!proto) continue;
-    for (const name of names) {
-      const real = Object.getOwnPropertyDescriptor(proto, name);
-      if (!real?.get) continue;
-      Object.defineProperty(proto, name, {
-        ...real,
-        get() { const v = real.get.call(this); return active() ? v * SCALE : v; },
-      });
-    }
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    const c = canvas();
-    if (!c) return;
-    c.getBoundingClientRect = () => active()
-      ? new DOMRect(0, 0, c.offsetWidth, c.offsetHeight)
-      : Element.prototype.getBoundingClientRect.call(c);
   });
 })();
