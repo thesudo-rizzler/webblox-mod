@@ -92,7 +92,7 @@ html.ultra #themes { display: none; }
       <label>FPS counter <input type="checkbox" name="fps"></label>
       <details><summary>Advanced</summary>
         <label><span>Ultra minimal UI<br><small>only for Chromebooks!</small></span> <input type="checkbox" name="ultra"></label>
-        <label>Memory &amp; freeze report <input type="checkbox" name="report"></label>
+        <label>Freeze report <input type="checkbox" name="report"></label>
         <label>Game resolution (Chromebook mode) <select name="scale"><option value="">Auto</option><option value="1">100%</option><option value="0.85">85%</option><option value="0.75">75%</option><option value="0.65">65%</option><option value="0.5">50%</option></select></label>
         <button class="btn" type="button" id="reload">Reload to apply (rejoins the game)</button>
       </details>
@@ -211,7 +211,7 @@ html.ultra #themes { display: none; }
       else if (el.name === 'scale') { try { localStorage.setItem('webblox-scale', el.value); } catch {} }
       else { cfg[el.name] = el.type === 'checkbox' ? el.checked : el.value; apply(); }
     });
-    box.querySelector('#open-mods').addEventListener('click', () => { box.close(); window.openMods?.(); });
+    box.querySelector('#open-mods').addEventListener('click', () => { box.close(); import('/player/mods.js').then((m) => m.openMods()); });
     box.querySelector('.primary').addEventListener('click', () => box.close());
 
     const sep = document.querySelector('#sidebar .side-sep');
@@ -237,7 +237,7 @@ html.ultra #themes { display: none; }
     hud.style.cssText = 'position:fixed;right:8px;bottom:58px;z-index:9999;padding:4px 9px;border-radius:8px;' +
       'background:rgb(0 0 0 / .55);color:#fff;font:500 11px system-ui;pointer-events:none;white-space:pre';
     document.body.append(hud);
-    let last = performance.now(), worst = 0, freeze = 'none', memory = '…', asking = false, ticks = 0, hiddenSince = false;
+    let last = performance.now(), worst = 0, freeze = 'none', hiddenSince = false;
     document.addEventListener('visibilitychange', () => (hiddenSince = true));
     requestAnimationFrame(function frame(now) {
       const gap = now - last;
@@ -252,13 +252,7 @@ html.ultra #themes { display: none; }
     setInterval(() => {
       const show = cfg.report && document.body.classList.contains('playing');
       hud.hidden = !show;
-      if (show && !asking && ticks++ % 20 === 0 && performance.measureUserAgentSpecificMemory) {
-        asking = true;
-        performance.measureUserAgentSpecificMemory()
-          .then((m) => (memory = (m.bytes / 1e9).toFixed(2) + ' GB'), () => (memory = 'n/a'))
-          .finally(() => (asking = false));
-      }
-      hud.textContent = [memory === '…' ? '' : memory, `${Math.round(worst)} ms`, freeze === 'none' ? '' : `freeze ${freeze}`].filter(Boolean).join(' · ');
+      hud.textContent = [`${Math.round(worst)} ms`, freeze === 'none' ? '' : `freeze ${freeze}`].filter(Boolean).join(' · ');
       worst = 0;
     }, 1000);
 
