@@ -62,7 +62,10 @@ async function session(ws, first) {
   // upstream → browser
   (async () => {
     const r = upstream.datagrams.readable.getReader();
-    for (;;) { const { value, done } = await r.read(); if (done) return; send(frame(DGRAM, 0, value)); }
+    for (;;) { const { value, done } = await r.read(); if (done) return; 
+      // Drop game packets instead of queuing them when the browser is behind.
+      if (ws.bufferedAmount < 256 * 1024) send(frame(DGRAM, 0, value));
+    }
   })().catch(() => {});
   (async () => {
     const streams = upstream.incomingUnidirectionalStreams.getReader();
